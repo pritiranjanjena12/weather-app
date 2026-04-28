@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aether — Weather</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap"
+        rel="stylesheet">
+
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --sky-day: #0a1628;
+            --sky-mid: #112244;
+            --accent: #4fc3f7;
+            --accent2: #81d4fa;
+            --glow: rgba(79, 195, 247, 0.15);
+            --card-bg: rgba(255, 255, 255, 0.04);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #e8f4fd;
+            --text-secondary: rgba(232, 244, 253, 0.55);
+            --text-muted: rgba(232, 244, 253, 0.3);
+            --font-display: 'Syne', sans-serif;
+            --font-body: 'DM Sans', sans-serif;
+        }
+
+        html,
+        body {
+            min-height: 100vh;
+            background: var(--sky-day);
+            color: var(--text-primary);
+            font-family: var(--font-body);
+            overflow-x: hidden;
+        }
+
+        body {
+            background: radial-gradient(ellipse at 20% 0%, #0d2b5e 0%, #0a1628 50%, #060e1c 100%);
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 70% 20%, rgba(79, 195, 247, 0.06) 0%, transparent 50%),
+                radial-gradient(circle at 20% 80%, rgba(100, 120, 255, 0.05) 0%, transparent 40%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .stars {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle var(--d, 3s) ease-in-out infinite var(--delay, 0s);
+        }
+
+        @keyframes twinkle {
+
+            0%,
+            100% {
+                opacity: var(--min-op, 0.2);
+            }
+
+            50% {
+                opacity: var(--max-op, 0.8);
+            }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 3rem 1.5rem 4rem;
+            min-height: 100vh;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 3.5rem;
+        }
+
+        .logo {
+            font-family: var(--font-display);
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--accent);
+        }
+
+        .logo span {
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        .time-badge {
+            font-family: var(--font-body);
+            font-size: 0.75rem;
+            font-weight: 300;
+            color: var(--text-muted);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .search-section {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .headline {
+            font-family: var(--font-display);
+            font-size: clamp(2.2rem, 6vw, 3.8rem);
+            font-weight: 800;
+            line-height: 1.05;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #e8f4fd 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subheadline {
+            font-size: 0.95rem;
+            font-weight: 300;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            letter-spacing: 0.01em;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 0.75rem;
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        .search-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 0.85rem 1.25rem;
+            font-family: var(--font-body);
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .search-input:focus {
+            border-color: rgba(79, 195, 247, 0.5);
+            background: rgba(79, 195, 247, 0.05);
+        }
+
+        .search-btn {
+            background: var(--accent);
+            color: #0a1628;
+            border: none;
+            border-radius: 12px;
+            padding: 0.85rem 1.5rem;
+            font-family: var(--font-display);
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            white-space: nowrap;
+        }
+
+        .search-btn:hover {
+            background: var(--accent2);
+        }
+
+        .search-btn:active {
+            transform: scale(0.97);
+        }
+
+        .quick-cities {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+
+        .city-pill {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 999px;
+            padding: 0.3rem 0.9rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: var(--font-body);
+        }
+
+        .city-pill:hover {
+            border-color: rgba(79, 195, 247, 0.4);
+            color: var(--accent);
+            background: rgba(79, 195, 247, 0.05);
+        }
+
+        .weather-display {
+            display: none;
+        }
+
+        .weather-display.visible {
+            display: block;
+            animation: fadeUp 0.5s ease forwards;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .main-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            margin-bottom: 1.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .main-card::before {
+            content: '';
+            position: absolute;
+            top: -60px;
+            right: -60px;
+            width: 220px;
+            height: 220px;
+            background: radial-gradient(circle, rgba(79, 195, 247, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .location-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+        }
+
+        .city-name {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .country-name {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+            margin-top: 0.15rem;
+        }
+
+        .local-time {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-align: right;
+            font-weight: 300;
+            letter-spacing: 0.04em;
+        }
+
+        .temp-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .temperature {
+            font-family: var(--font-display);
+            font-size: clamp(4rem, 10vw, 7rem);
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            color: var(--text-primary);
+        }
+
+        .temp-unit {
+            font-size: 2rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .weather-icon-large {
+            font-size: 4.5rem;
+            line-height: 1;
+            margin-bottom: 0.8rem;
+            filter: drop-shadow(0 0 20px rgba(79, 195, 247, 0.3));
+        }
+
+        .condition-text {
+            font-size: 1.1rem;
+            font-weight: 300;
+            color: var(--text-secondary);
+            margin-bottom: 0.4rem;
+        }
+
+        .feels-like {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--card-border);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+        }
+
+        .stat-value {
+            font-family: var(--font-display);
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .stat-sub {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+        }
+
+        .cards-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .info-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 1.4rem 1.5rem;
+        }
+
+        .info-card-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 0.75rem;
+        }
+
+        .sun-timeline {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            justify-content: space-between;
+        }
+
+        .sun-item {
+            text-align: center;
+        }
+
+        .sun-icon {
+            font-size: 1.3rem;
+        }
+
+        .sun-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin: 0.25rem 0 0.15rem;
+        }
+
+        .sun-time {
+            font-family: var(--font-display);
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .sun-bar {
+            flex: 1;
+            height: 2px;
+            background: linear-gradient(90deg, #f9a825, var(--accent), #f9a825);
+            border-radius: 2px;
+            opacity: 0.4;
+        }
+
+        .wind-compass {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .compass-ring {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(79, 195, 247, 0.3);
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .compass-needle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 2px;
+            height: 20px;
+            background: linear-gradient(to bottom, var(--accent), transparent);
+            transform-origin: bottom center;
+            transform: translate(-50%, -100%) rotate(0deg);
+            border-radius: 2px;
+        }
+
+        .compass-n {
+            position: absolute;
+            top: 2px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.55rem;
+            color: var(--text-muted);
+            font-family: var(--font-display);
+            font-weight: 700;
+        }
+
+        .wind-info .speed {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .wind-info .unit {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .wind-info .dir-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.2rem;
+        }
+
+        .forecast-section {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 1.4rem 1.5rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .section-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+
+        .forecast-row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+        }
+
+        .forecast-item {
+            text-align: center;
+            padding: 0.75rem 0.5rem;
+            border-radius: 12px;
+            transition: background 0.2s;
+            cursor: default;
+        }
+
+        .forecast-item:hover {
+            background: rgba(79, 195, 247, 0.05);
+        }
+
+        .forecast-day {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .forecast-icon {
+            font-size: 1.4rem;
+        }
+
+        .forecast-hi {
+            font-family: var(--font-display);
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-top: 0.4rem;
+        }
+
+        .forecast-lo {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .air-quality-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 1.4rem 1.5rem;
+        }
+
+        .aqi-row {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .aqi-number {
+            font-family: var(--font-display);
+            font-size: 3rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .aqi-info {
+            flex: 1;
+        }
+
+        .aqi-label {
+            font-size: 1rem;
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+
+        .aqi-desc {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+        }
+
+        .aqi-bar-wrap {
+            margin-top: 1rem;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .aqi-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 1s ease;
+        }
+
+        .loading-state {
+            text-align: center;
+            padding: 3rem;
+            display: none;
+        }
+
+        .loading-state.visible {
+            display: block;
+        }
+
+        .spinner {
+            width: 36px;
+            height: 36px;
+            border: 2px solid rgba(79, 195, 247, 0.15);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-text {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 300;
+        }
+
+        .error-msg {
+            text-align: center;
+            padding: 2rem;
+            color: #ef9f9f;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .error-msg.visible {
+            display: block;
+        }
+
+        @media (max-width: 600px) {
+            .cards-row {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .forecast-row {
+                grid-template-columns: repeat(5, 1fr);
+                gap: 0.2rem;
+            }
+
+            .forecast-item {
+                padding: 0.5rem 0.2rem;
+            }
+
+            .main-card {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="stars" id="starsContainer"></div>
+
+    <div class="container">
+        <header>
+            <div class="logo">Aether <span>Weather</span></div>
+            <div class="time-badge" id="currentTime"></div>
+        </header>
+
+        <div class="search-section">
+            <h1 class="headline">Your sky,<br>decoded.</h1>
+            <p class="subheadline">Real-time weather intelligence for anywhere on Earth</p>
+            <div class="search-bar">
+                <input class="search-input" type="text" id="cityInput" placeholder="Enter a city…" autocomplete="off" />
+                <button class="search-btn" onclick="fetchWeather()">Search</button>
+            </div>
+            <div class="quick-cities">
+                <span class="city-pill" onclick="searchCity('London')">London</span>
+                <span class="city-pill" onclick="searchCity('Tokyo')">Tokyo</span>
+                <span class="city-pill" onclick="searchCity('New York')">New York</span>
+                <span class="city-pill" onclick="searchCity('Dubai')">Dubai</span>
+                <span class="city-pill" onclick="searchCity('Sydney')">Sydney</span>
+            </div>
+        </div>
+
+        <div class="loading-state" id="loadingState">
+            <div class="spinner"></div>
+            <p class="loading-text">Gathering atmospheric data…</p>
+        </div>
+
+        <div class="error-msg" id="errorMsg">Could not fetch weather. Please try another city.</div>
+
+        <div class="weather-display" id="weatherDisplay">
+
+            <div class="main-card">
+                <div class="location-row">
+                    <div>
+                        <div class="city-name" id="cityName">—</div>
+                        <div class="country-name" id="countryName">—</div>
+                    </div>
+                    <div class="local-time" id="localTime">—</div>
+                </div>
+
+                <div class="temp-row">
+                    <div>
+                        <div class="temperature"><span id="tempVal">—</span><span class="temp-unit">°C</span></div>
+                        <div class="condition-text" id="conditionText">—</div>
+                        <div class="feels-like" id="feelsLike">Feels like —°C</div>
+                    </div>
+                    <div class="weather-icon-large" id="weatherIcon">🌤</div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">Humidity</div>
+                        <div class="stat-value" id="humidity">—%</div>
+                        <div class="stat-sub">relative</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Visibility</div>
+                        <div class="stat-value" id="visibility">— km</div>
+                        <div class="stat-sub">clear line</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Pressure</div>
+                        <div class="stat-value" id="pressure">— hPa</div>
+                        <div class="stat-sub">sea level</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cards-row">
+                <div class="info-card">
+                    <div class="info-card-label">Sunrise & Sunset</div>
+                    <div class="sun-timeline">
+                        <div class="sun-item">
+                            <div class="sun-icon">🌅</div>
+                            <div class="sun-label">Rise</div>
+                            <div class="sun-time" id="sunrise">—</div>
+                        </div>
+                        <div class="sun-bar"></div>
+                        <div class="sun-item">
+                            <div class="sun-icon">🌇</div>
+                            <div class="sun-label">Set</div>
+                            <div class="sun-time" id="sunset">—</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <div class="info-card-label">Wind</div>
+                    <div class="wind-compass">
+                        <div class="compass-ring">
+                            <div class="compass-needle" id="compassNeedle"></div>
+                            <div class="compass-n">N</div>
+                        </div>
+                        <div class="wind-info">
+                            <div class="speed"><span id="windSpeed">—</span> <span class="unit">m/s</span></div>
+                            <div class="dir-label" id="windDir">—</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="forecast-section">
+                <div class="section-label">5-Day Outlook</div>
+                <div class="forecast-row" id="forecastRow"></div>
+            </div>
+
+            <div class="air-quality-card">
+                <div class="section-label">Air Quality Index</div>
+                <div class="aqi-row">
+                    <div class="aqi-number" id="aqiNumber" style="color: var(--accent)">—</div>
+                    <div class="aqi-info">
+                        <div class="aqi-label" id="aqiLabel">—</div>
+                        <div class="aqi-desc" id="aqiDesc">—</div>
+                    </div>
+                </div>
+                <div class="aqi-bar-wrap">
+                    <div class="aqi-bar-fill" id="aqiBar" style="width: 0%; background: var(--accent);"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <script src="config.js"></script>
+
+    <script>
+        const API_KEY = window.WEATHER_APP_CONFIG?.OPENWEATHER_API_KEY;
+
+        async function fetchWeather() {
+            const city = document.getElementById('cityInput').value.trim();
+            if (!city) return;
+
+            const display = document.getElementById('weatherDisplay');
+            const loading = document.getElementById('loadingState');
+            const error = document.getElementById('errorMsg');
+
+            display.classList.remove('visible');
+            error.classList.remove('visible');
+            loading.classList.add('visible');
+
+            try {
+                if (!API_KEY || API_KEY === 'YOUR_OPENWEATHER_API_KEY') {
+                    throw new Error('Missing OpenWeather API key. Create config.js from config.example.js.');
+                }
+
+                // 1. Get Coordinates & Current Weather
+                const weatherRes = await fetch(
+                    `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${API_KEY}`
+                );
+                if (!weatherRes.ok) throw new Error('City not found');
+                const wData = await weatherRes.json();
+
+                const { lat, lon } = wData.coord;
+
+                // 2. Get 5-Day Forecast and Air Quality in parallel
+                const [forecastRes, airRes] = await Promise.all([
+                    fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`),
+                    fetch(`https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${API_KEY}`)
+                ]);
+
+                const fData = await forecastRes.json();
+                const aData = await airRes.json();
+
+                renderWeather(wData, fData, aData);
+
+            } catch (e) {
+                console.error(e);
+                loading.classList.remove('visible');
+                error.classList.add('visible');
+            }
+        }
+
+        function renderWeather(current, forecast, air) {
+            document.getElementById('loadingState').classList.remove('visible');
+
+            // Basic Info
+            document.getElementById('cityName').textContent = current.name;
+            document.getElementById('countryName').textContent = current.sys.country;
+
+            // Set Local Time (Calculated from timezone offset)
+            const localTime = new Date(new Date().getTime() + (current.timezone * 1000) + (new Date().getTimezoneOffset() * 60000));
+            document.getElementById('localTime').textContent = localTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            // Main Stats
+            document.getElementById('tempVal').textContent = Math.round(current.main.temp);
+            document.getElementById('conditionText').textContent = current.weather[0].description;
+            document.getElementById('feelsLike').textContent = `Feels like ${Math.round(current.main.feels_like)}°C`;
+            document.getElementById('weatherIcon').textContent = getWeatherIcon(current.weather[0].id);
+
+            document.getElementById('humidity').textContent = `${current.main.humidity}%`;
+            document.getElementById('visibility').textContent = `${(current.visibility / 1000).toFixed(1)} km`;
+            document.getElementById('pressure').textContent = `${current.main.pressure} hPa`;
+
+            // Wind
+            document.getElementById('windSpeed').textContent = current.wind.speed.toFixed(1);
+            document.getElementById('windDir').textContent = degToDir(current.wind.deg) + ' wind';
+            document.getElementById('compassNeedle').style.transform = `translate(-50%, -100%) rotate(${current.wind.deg}deg)`;
+
+            // Sun Times
+            const formatSun = (timestamp) => {
+                return new Date((timestamp + current.timezone + (new Date().getTimezoneOffset() * 60)) * 1000)
+                    .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+            };
+            document.getElementById('sunrise').textContent = formatSun(current.sys.sunrise);
+            document.getElementById('sunset').textContent = formatSun(current.sys.sunset);
+
+            // Air Quality (OpenWeather uses 1-5 scale)
+            const aqiValue = air.list[0].main.aqi;
+            const aqiMap = [
+                { label: 'Good', desc: 'Clean air', color: '#81c784' },
+                { label: 'Fair', desc: 'Acceptable quality', color: '#fff176' },
+                { label: 'Moderate', desc: 'Minor health risk', color: '#ffb74d' },
+                { label: 'Poor', desc: 'Unhealthy for some', color: '#ef9a9a' },
+                { label: 'Very Poor', desc: 'Health warning', color: '#ce93d8' }
+            ];
+            const aqi = aqiMap[aqiValue - 1];
+            document.getElementById('aqiNumber').textContent = aqiValue;
+            document.getElementById('aqiNumber').style.color = aqi.color;
+            document.getElementById('aqiLabel').textContent = aqi.label;
+            document.getElementById('aqiDesc').textContent = aqi.desc;
+            document.getElementById('aqiBar').style.width = `${(aqiValue / 5) * 100}%`;
+            document.getElementById('aqiBar').style.background = aqi.color;
+
+            // Forecast (Filter for one entry per day at noon)
+            const forecastRow = document.getElementById('forecastRow');
+            forecastRow.innerHTML = '';
+            const dailyData = forecast.list.filter(f => f.dt_txt.includes("12:00:00")).slice(0, 5);
+
+            dailyData.forEach(day => {
+                const el = document.createElement('div');
+                el.className = 'forecast-item';
+                el.innerHTML = `
+            <div class="forecast-day">${new Date(day.dt * 1000).toLocaleDateString([], { weekday: 'short' })}</div>
+            <div class="forecast-icon">${getWeatherIcon(day.weather[0].id)}</div>
+            <div class="forecast-hi">${Math.round(day.main.temp_max)}°</div>
+            <div class="forecast-lo">${Math.round(day.main.temp_min)}°</div>
+        `;
+                forecastRow.appendChild(el);
+            });
+
+            document.getElementById('weatherDisplay').classList.add('visible');
+        }
+
+        // Utility Functions
+        function getWeatherIcon(code) {
+            if (code >= 200 && code < 300) return '⛈️';
+            if (code >= 300 && code < 400) return '🌧️';
+            if (code >= 500 && code < 600) return '🌧️';
+            if (code >= 600 && code < 700) return '❄️';
+            if (code >= 700 && code < 800) return '🌫️';
+            if (code === 800) return '☀️';
+            if (code === 801) return '🌤️';
+            if (code === 802) return '⛅';
+            return '☁️';
+        }
+
+        function degToDir(deg) {
+            const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+            return dirs[Math.round(deg / 45) % 8];
+        }
+
+        function searchCity(city) {
+            document.getElementById('cityInput').value = city;
+            fetchWeather();
+        }
+
+        function generateStars() {
+            const container = document.getElementById('starsContainer');
+            for (let i = 0; i < 80; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 2 + 0.5;
+                star.style.cssText = `
+            width: ${size}px; height: ${size}px;
+            top: ${Math.random() * 100}%;
+            left: ${Math.random() * 100}%;
+            --d: ${2 + Math.random() * 4}s;
+            --delay: ${-Math.random() * 4}s;
+            --min-op: ${0.1 + Math.random() * 0.2};
+            --max-op: ${0.5 + Math.random() * 0.5};
+        `;
+                container.appendChild(star);
+            }
+        }
+
+        function updateHeaderClock() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent =
+                now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) +
+                ' · ' + now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+        }
+
+        // Event Listeners & Init
+        document.getElementById('cityInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') fetchWeather();
+        });
+
+        generateStars();
+        setInterval(updateHeaderClock, 1000);
+        updateHeaderClock();
+    </script>
+
+</body>
+
+</html>
